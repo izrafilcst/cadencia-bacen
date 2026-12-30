@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#061f2b">
+  <title>Cadência · BACEN 2027</title>
+  <link rel="icon" href="./assets/cadencia.svg" type="image/svg+xml">
+  <link rel="preload" as="font" href="./assets/manrope.ttf" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="./estilo.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#principal">Ir ao conteúdo</a>
+  <aside id="sidebar" aria-label="Área de estudo"></aside>
+  <button id="shade" data-do="menu" aria-label="Fechar menu" hidden></button>
+  <div class="workspace">
+    <header id="header"></header>
+    <main id="principal" tabindex="-1"><p class="muted">Abrindo o caderno de estudos…</p></main>
+  </div>
+  <div id="notice" role="status" aria-live="polite"></div>
+  <dialog id="dialog" aria-labelledby="dlgTitle"></dialog>
+  <input type="file" id="upload" accept="application/json,.json" hidden>
+</body>
+</html>
