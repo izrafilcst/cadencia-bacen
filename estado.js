@@ -1,4 +1,4 @@
-import { validarAula, validarLote } from './curadoria.js';
+import { validarAula, validarLote } from './curadoria.js?v=3';
 
 export const chave = 'cadencia.bacen.2027.v2';
 export const chaveAnterior = 'cadencia.bacen.2027.v1';

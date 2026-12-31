@@ -1,13 +1,13 @@
-import {validarLote,validarAula,diagnostico} from './curadoria.js';
+import {validarLote,validarAula,diagnostico} from './curadoria.js?v=3';
 import {selecionar,revisar} from './motor.js';
-import {chave,chaveAnterior,novo,restaurar,ciclo} from './estado.js?v=2';
+import {chave,chaveAnterior,novo,restaurar,ciclo} from './estado.js?v=3';
 import {esc,btn,icon,day,download,link} from './ui.js?v=2';
 import {nav,sidebar,topbar,home,cycleRows,practice,archive,stats,filter} from './painel.js?v=2';
-import {treino,resultado,aulas,lessonView,erros,escrita,arquivos,relogio} from './treino.js?v=2';
+import {treino,resultado,aulas,lessonView,erros,escrita,arquivos,relogio} from './treino.js?v=3';
 
 const $=s=>document.querySelector(s);
 const main=$('main'),dialog=$('dialog'),upload=$('#upload');
-let base,state,qs,topics,byId,byTopic,active,result,interval,notice,accept;
+let base,publicadas,state,qs,topics,byId,byTopic,active,result,interval,notice,accept;
 const iso=()=>new Date().toISOString();
 function indexed(){
   qs=base.questoes.concat(state.extras.questoes);topics=base.temas.concat(state.extras.temas);
@@ -43,10 +43,12 @@ function render(){
   const [route,identifier]=location.hash.slice(1).split('/');
   const pending=revisar(qs,state.attempts),books=base.cadernos;
   let page=Object.hasOwn(nav,route)?route:'inicio';
-  const views={inicio:()=>home(state,qs,topics,plan(),pending),questoes:()=>practice(state,qs,topics),dados:()=>stats(state,qs,topics),acervo:()=>archive(books,qs),erros:()=>erros(pending,byId,byTopic,books),aulas:()=>aulas(state,byTopic),arquivos:()=>arquivos(qs.length,state.anterior),escrita:()=>escrita(state)};
+  // Aulas do repositório. Uma aula importada para a mesma bateria tem precedência.
+  const lessons=state.lessons.concat(publicadas.filter(p=>!state.lessons.some(l=>l.tentativa===p.tentativa)));
+  const views={inicio:()=>home(state,qs,topics,plan(),pending),questoes:()=>practice(state,qs,topics),dados:()=>stats(state,qs,topics),acervo:()=>archive(books,qs),erros:()=>erros(pending,byId,byTopic,books),aulas:()=>aulas(state,byTopic,lessons),arquivos:()=>arquivos(qs.length,state.anterior),escrita:()=>escrita(state)};
   const draft=state.drafts.find(s=>s.id===identifier);
   const attempt=state.attempts.find(s=>s.id===identifier);
-  const aula=state.lessons.find(l=>l.tentativa===identifier);
+  const aula=lessons.find(l=>l.tentativa===identifier);
   let content;
   if(route==='treino'&&draft){
     page='questoes';active=draft;
@@ -54,7 +56,7 @@ function render(){
     interval=setInterval(()=>{
       if(!document.hidden && !dialog.open){active.seconds++;$('#timer').textContent=relogio(active.seconds);}
     },1000);
-  }else if(route==='aula'&&aula){page='aulas';content=lessonView(aula,byTopic.get(attempt.topic));}
+  }else if(route==='aula'&&aula){page='aulas';content=lessonView(aula,byTopic.get(attempt?.topic??aula.tema));}
   else if((route==='resultado'||route==='treino')&&attempt){
     page='dados'; result=attempt;
     content=resultado(byTopic.get(attempt.topic),attempt,qs,byId,books,aula);
@@ -157,6 +159,7 @@ function failure(err){modal('Não foi possível concluir',`<p>${esc(err.message)
 async function init(){
   const res=await fetch('./dados.json?v=2');if(!res.ok)throw new Error(`Base indisponível (${res.status})`);
   base=await res.json();
+  publicadas=await fetch('./aulas.json').then(r=>r.ok?r.json():[]).catch(()=>[]);
   const raw=localStorage.getItem(chave)??localStorage.getItem(chaveAnterior);
   if(raw){
     try {state=restaurar(JSON.parse(raw),base)}
