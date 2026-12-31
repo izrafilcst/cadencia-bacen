@@ -2,7 +2,7 @@ import { validarAula, validarLote } from './curadoria.js?v=3';
 
 export const chave = 'cadencia.bacen.2027.v2';
 export const chaveAnterior = 'cadencia.bacen.2027.v1';
-export const novo = () => ({tipo:'cadencia-v2', goal:30, night:false, extras:{temas:[],questoes:[]}, attempts:[], drafts:[], lessons:[], essays:[], anterior:null});
+export const novo = () => ({tipo:'cadencia-v2', goal:30, night:false, acess:{texto:1,contraste:false,espaco:false,atalhos:true}, extras:{temas:[],questoes:[]}, attempts:[], drafts:[], lessons:[], essays:[], anterior:null});
 
 // Não atribuir nota de uma bateria antiga mista a um único subitem do edital.
 // A cópia original inclui até rascunhos e lotes que não cabem na nova taxonomia.
@@ -31,6 +31,13 @@ function migrar(raw,base){
   atual.lessons=raw.lessons.filter(l=>ativas.has(l.tentativa));
   return atual;
 }
+// Preferência ausente ou inválida volta ao padrão, sem bloquear o progresso salvo.
+function preferencias(raw){
+  const acess=novo().acess;
+  if([1,1.15,1.3].includes(raw?.texto))acess.texto=raw.texto;
+  for(const k of ['contraste','espaco','atalhos'])if(typeof raw?.[k]==='boolean')acess[k]=raw[k];
+  return acess;
+}
 export function restaurar(raw, base) {
   const exigir=(ok)=>{if(!ok) throw new Error('Backup inválido ou incompatível com esta versão do acervo.');};
   if(raw?.tipo==='cadencia-v1')raw=migrar(raw,base);
@@ -49,7 +56,7 @@ export function restaurar(raw, base) {
     const used=new Set();
     const items=s.items.map(i=>{
       exigir(i && byID.get(i.id)===s.topic && !used.has(i.id) && typeof i.flag==='boolean' && typeof i.choice==='string' && (/^[A-E]$/.test(i.choice)||(!final&&!i.choice)));
-      used.add(i.id);return {id:i.id,choice:i.choice,flag:i.flag};
+      used.add(i.id);return {id:i.id,choice:i.choice,flag:i.flag,cut:/^[A-E]{1,5}$/.test(i.cut)?i.cut:''};
     });
     return {id:s.id,topic:s.topic,doubt:s.doubt,finished:s.finished,started:s.started,seconds:s.seconds,index:s.index,items};
   };
@@ -61,7 +68,7 @@ export function restaurar(raw, base) {
     exigir(e && data(e.date) && typeof e.text==='string' && typeof e.prompt==='string' && typeof e.done==='boolean');
     return {date:e.date,text:e.text,prompt:e.prompt,done:e.done};
   });
-  return {tipo:raw.tipo,goal:raw.goal,night:raw.night,extras,attempts,drafts,lessons,essays,anterior:raw.anterior};
+  return {tipo:raw.tipo,goal:raw.goal,night:raw.night,acess:preferencias(raw.acess),extras,attempts,drafts,lessons,essays,anterior:raw.anterior};
 }
 
 export function ciclo(blocos,temas,attempts,essays) {
