@@ -46,16 +46,18 @@ export function erros(pend,byId,byTopic,books){
     return `<details><summary><span class="grow"><small>${esc(t.title)} · ${p.choice===q.answer?'Dúvida':'Erro'}</small><b>${esc(q.stem.slice(0,90))}…</b></span><small>${due?'Revisar hoje':shortDate(p.due)}</small>${icon('chevron')}</summary>${comentario(q,p,books)}${btn('start','Praticar assunto '+icon('arrow'),t.id,'primary')}</details>`
   }).join('')}</section>`;
 }
-export function aulas(s,byTopic){
+export function aulas(s,byTopic,lessons){
   const head=heading('Minhas aulas','Exporte suas dificuldades e importe a aula preparada pelo agente.',btn('file',icon('upload')+' Importar aula'));
-  if(!s.attempts.length)return head+empty('lessons','Uma aula a partir dos seus erros','Após dez questões, conte o que ficou confuso e exporte o diagnóstico. O arquivo inclui as instruções de resposta para o agente.','<a href="#questoes" class="primary">Iniciar um treino</a>');
-  return head+`<section class="panel list">${[...s.attempts].reverse().map(a=>{
-    const lesson=s.lessons.find(l=>l.tentativa===a.id),t=byTopic.get(a.topic);
-    return `<div class="record"><div class="grow"><small>${shortDate(a.finished)} · ${esc(t.subject)}</small><h3>${esc(lesson?.titulo||t.title)}</h3><small>${esc(lesson?.objetivo||a.doubt||'Indique sua dificuldade no resultado da bateria.')}</small></div>${lesson?btn('lesson','Estudar aula',a.id,'primary'):btn('result','Ver diagnóstico',a.id)}</div>`
+  const semBateria=lessons.filter(l=>!s.attempts.some(a=>a.id===l.tentativa)).map(l=>({id:l.tentativa,topic:l.tema}));
+  const registros=[...s.attempts].reverse().concat(semBateria);
+  if(!registros.length)return head+empty('lessons','Uma aula a partir dos seus erros','Após dez questões, conte o que ficou confuso e exporte o diagnóstico. O arquivo inclui as instruções de resposta para o agente.','<a href="#questoes" class="primary">Iniciar um treino</a>');
+  return head+`<section class="panel list">${registros.map(a=>{
+    const lesson=lessons.find(l=>l.tentativa===a.id),t=byTopic.get(a.topic);
+    return `<div class="record"><div class="grow"><small>${a.finished?shortDate(a.finished)+' · ':''}${esc(t.subject)}</small><h3>${esc(lesson?.titulo||t.title)}</h3><small>${esc(lesson?.objetivo||a.doubt||'Indique sua dificuldade no resultado da bateria.')}</small></div>${lesson?btn('lesson','Estudar aula',a.id,'primary'):btn('result','Ver diagnóstico',a.id)}</div>`
   }).join('')}</section>`;
 }
 export function lessonView(a,t){
-  return heading(esc(a.titulo),esc(t.title),'<a href="#aulas">Todas as aulas</a>')+`<article class="panel paper reading"><p>${esc(a.objetivo)}</p>${a.secoes.map(s=>`<h2>${esc(s.titulo)}</h2><p>${esc(s.texto)}</p>`).join('')}<h2>Para lembrar sem consulta</h2><ol>${a.pratica.map(p=>`<li>${esc(p)}</li>`).join('')}</ol>${btn('start','Praticar assunto '+icon('arrow'),t.id,'primary')}</article>`;
+  return heading(esc(a.titulo),esc(t.title),'<a href="#aulas">Todas as aulas</a>')+`<article class="panel paper reading"><p>${esc(a.objetivo)}</p>${a.secoes.map(s=>`<h2>${esc(s.titulo)}</h2><p>${esc(s.texto)}</p>`).join('')}<h2>Para lembrar sem consulta</h2><ol>${a.pratica.map(p=>`<li>${typeof p==='string'?esc(p):`${esc(p.enunciado)}<details><summary>Certo ou errado? Ver gabarito</summary><div class="explain"><b>Gabarito: ${esc(p.gabarito)}</b><p>${esc(p.explicacao)}</p></div></details>`}</li>`).join('')}</ol>${btn('start','Praticar assunto '+icon('arrow'),t.id,'primary')}</article>`;
 }
 const prompts=[
   'Diferencie identificação, avaliação e tratamento de riscos cibernéticos. Explique como acompanhar o risco residual de um serviço crítico.',

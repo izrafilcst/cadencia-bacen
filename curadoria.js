@@ -223,7 +223,17 @@ export function validarAula(obj, tentativas) {
     };
   });
   if (!secoes.length) throw new Error('A aula deve ter pelo menos uma seção.');
-  const pratica = Array.from(lista(aula.pratica, 'Os exercícios da aula'), (exercicio, i) => texto(exercicio, `O exercício ${i + 1}`));
+  const pratica = Array.from(lista(aula.pratica, 'Os exercícios da aula'), (entrada, i) => {
+    if (typeof entrada === 'string') return texto(entrada, `O exercício ${i + 1}`);
+    const item = objeto(entrada, `O exercício ${i + 1}`);
+    const gabarito = texto(item.gabarito, `O gabarito do exercício ${i + 1}`);
+    if (gabarito !== 'Certo' && gabarito !== 'Errado') throw new Error(`O gabarito do exercício ${i + 1} deve ser Certo ou Errado.`);
+    return {
+      enunciado: texto(item.enunciado, `O enunciado do exercício ${i + 1}`),
+      gabarito,
+      explicacao: texto(item.explicacao, `A explicação do exercício ${i + 1}`),
+    };
+  });
   if (!pratica.length) throw new Error('A aula deve ter pelo menos um exercício.');
   return {tipo: 'aula-v1', tentativa, titulo, objetivo, secoes, pratica};
 }
