@@ -1,10 +1,41 @@
 import { validarAula, validarLote } from './curadoria.js';
 
-export const chave = 'cadencia.bacen.2027.v1';
-export const novo = () => ({tipo:'cadencia-v1', goal:30, night:false, extras:{temas:[],questoes:[]}, attempts:[], drafts:[], lessons:[], essays:[]});
+export const chave = 'cadencia.bacen.2027.v2';
+export const chaveAnterior = 'cadencia.bacen.2027.v1';
+export const novo = () => ({tipo:'cadencia-v2', goal:30, night:false, extras:{temas:[],questoes:[]}, attempts:[], drafts:[], lessons:[], essays:[], anterior:null});
+
+// Não atribuir nota de uma bateria antiga mista a um único subitem do edital.
+// A cópia original inclui até rascunhos e lotes que não cabem na nova taxonomia.
+function migrar(raw,base){
+  const atual={...novo(),goal:raw.goal,night:raw.night,essays:raw.essays,anterior:raw};
+  const ids=new Set(base.temas.map(t=>t.id));
+  atual.extras.temas=raw.extras.temas.filter(t=>!ids.has(t.id)&&t.id!=='licitacoes');
+  for(const t of atual.extras.temas)ids.add(t.id);
+  const temas=new Map(base.questoes.map(q=>[q.id,q.topic]));
+  for(const q of raw.extras.questoes){
+    if(ids.has(q.topic)&&!temas.has(q.id)){
+      atual.extras.questoes.push(q);
+      temas.set(q.id,q.topic);
+    }
+  }
+  for(const campo of ['attempts','drafts']){
+    for(const a of raw[campo]){
+      if(a.topic==='licitacoes')continue;
+      const topic=temas.get(a.items[0]?.id);
+      if(topic&&a.items.every(item=>temas.get(item.id)===topic)){
+        atual[campo].push({...a,topic});
+      }
+    }
+  }
+  const ativas=new Set(atual.attempts.map(a=>a.id));
+  atual.lessons=raw.lessons.filter(l=>ativas.has(l.tentativa));
+  return atual;
+}
 export function restaurar(raw, base) {
   const exigir=(ok)=>{if(!ok) throw new Error('Backup inválido ou incompatível com esta versão do acervo.');};
-  exigir(raw?.tipo==='cadencia-v1' && [10,20,30,40,50,60,90].includes(raw.goal) && typeof raw.night==='boolean');
+  if(raw?.tipo==='cadencia-v1')raw=migrar(raw,base);
+  exigir(raw?.tipo==='cadencia-v2' && [10,20,30,40,50,60,90].includes(raw.goal) && typeof raw.night==='boolean');
+  exigir(raw.anterior===null || (raw.anterior?.tipo==='cadencia-v1' && Array.isArray(raw.anterior.attempts)));
   exigir([raw.attempts,raw.drafts,raw.lessons,raw.essays].every(Array.isArray));
   const extras=validarLote({...raw.extras,tipo:'lote-v1'}, base);
   const topics=new Set([...base.temas,...extras.temas].map(t=>t.id));
@@ -30,16 +61,19 @@ export function restaurar(raw, base) {
     exigir(e && data(e.date) && typeof e.text==='string' && typeof e.prompt==='string' && typeof e.done==='boolean');
     return {date:e.date,text:e.text,prompt:e.prompt,done:e.done};
   });
-  return {tipo:raw.tipo,goal:raw.goal,night:raw.night,extras,attempts,drafts,lessons,essays};
+  return {tipo:raw.tipo,goal:raw.goal,night:raw.night,extras,attempts,drafts,lessons,essays,anterior:raw.anterior};
 }
 
 export function ciclo(blocos,temas,attempts,essays) {
   const byId=new Map(temas.map(t=>[t.id,t.block]));
-  const counts=new Map();
+  const realizados=new Map(),vezes=new Map();
   for (const a of attempts) {
     const code=byId.get(a.topic);
-    counts.set(code, (counts.get(code)||0)+1);
+    if(!realizados.has(code))realizados.set(code,[]);
+    realizados.get(code).push(a.topic);
+    vezes.set(a.topic,(vezes.get(a.topic)||0)+1);
   }
+  const choices=new Map(blocos.map(b=>[b.id,temas.filter(t=>t.block===b.id)]));
   const written=essays.filter(e=>e.done).length;
   const order=['E5','G1','E2','E3','G2','E4','E6','G4','E8','E1','G3','E7'];
   const used=new Map();
@@ -48,9 +82,11 @@ export function ciclo(blocos,temas,attempts,essays) {
     for(const code of order) {
       if(!blocos.find(b=>b.id===code).cycles.includes((round-1)%10+1)) continue;
       const n=used.get(code)||0; used.set(code,n+1);
-      const choices=temas.filter(t=>t.block===code);
-      const t=choices[n%choices.length];
-      list.push({...t,done:(counts.get(code)||0)>n});
+      const concluido=realizados.get(code)?.[n];
+      const opcoes=choices.get(code);
+      const t=concluido?opcoes.find(o=>o.id===concluido):opcoes.reduce((a,b)=>
+        (vezes.get(a.id)||0)<=(vezes.get(b.id)||0)?a:b);
+      list.push({...t,done:Boolean(concluido)});
     }
     list.push({title:'Discursiva especializada',subject:'Treino de escrita',block:'ESCRITA',done:written>=round});
     if(list.some(t=>!t.done))return {round,list};

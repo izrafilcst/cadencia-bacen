@@ -1,9 +1,9 @@
 import {validarLote,validarAula,diagnostico} from './curadoria.js';
 import {selecionar,revisar} from './motor.js';
-import {chave,novo,restaurar,ciclo} from './estado.js';
-import {esc,btn,icon,day,download,link} from './ui.js';
-import {nav,sidebar,topbar,home,cycleRows,practice,archive,stats,filter} from './painel.js';
-import {treino,resultado,aulas,lessonView,erros,escrita,arquivos,relogio} from './treino.js';
+import {chave,chaveAnterior,novo,restaurar,ciclo} from './estado.js?v=2';
+import {esc,btn,icon,day,download,link} from './ui.js?v=2';
+import {nav,sidebar,topbar,home,cycleRows,practice,archive,stats,filter} from './painel.js?v=2';
+import {treino,resultado,aulas,lessonView,erros,escrita,arquivos,relogio} from './treino.js?v=2';
 
 const $=s=>document.querySelector(s);
 const main=$('main'),dialog=$('dialog'),upload=$('#upload');
@@ -43,7 +43,7 @@ function render(){
   const [route,identifier]=location.hash.slice(1).split('/');
   const pending=revisar(qs,state.attempts),books=base.cadernos;
   let page=Object.hasOwn(nav,route)?route:'inicio';
-  const views={inicio:()=>home(state,qs,topics,plan(),pending),questoes:()=>practice(state,qs,topics),dados:()=>stats(state,qs,topics),acervo:()=>archive(books,qs),erros:()=>erros(pending,byId,byTopic,books),aulas:()=>aulas(state,byTopic),arquivos:()=>arquivos(qs.length),escrita:()=>escrita(state)};
+  const views={inicio:()=>home(state,qs,topics,plan(),pending),questoes:()=>practice(state,qs,topics),dados:()=>stats(state,qs,topics),acervo:()=>archive(books,qs),erros:()=>erros(pending,byId,byTopic,books),aulas:()=>aulas(state,byTopic),arquivos:()=>arquivos(qs.length,state.anterior),escrita:()=>escrita(state)};
   const draft=state.drafts.find(s=>s.id===identifier);
   const attempt=state.attempts.find(s=>s.id===identifier);
   const aula=state.lessons.find(l=>l.tentativa===identifier);
@@ -95,7 +95,7 @@ function menu(open){
   if(open)$('#sidebar a').focus();
 }
 function agencyFile(obj){
-  if(obj.tipo==='cadencia-v1'){
+  if(obj.tipo==='cadencia-v1'||obj.tipo==='cadencia-v2'){
     const next=restaurar(obj,base);
     return confirmAction('Restaurar o backup?',`Baterias: ${next.attempts.length}. Aulas: ${next.lessons.length}. Questões importadas: ${next.extras.questoes.length}. Seus dados locais serão substituídos.`,()=>{save(next);indexed();navigate('inicio');notify('Backup restaurado.');},'Restaurar');
   }
@@ -143,6 +143,7 @@ function button(b){
     case 'lesson':navigate('aula/'+id);break;
     case 'diagnosis':download(`diagnostico-${result.topic}-${id.slice(0,8)}.json`,diagnostico(result,byTopic.get(result.topic),qs));break;
     case 'backup':download(`cadencia-${day(new Date())}.json`,state);break;
+    case 'anterior':download('cadencia-versao-anterior.json',state.anterior);break;
     case 'template':download('modelo-lote.json',{tipo:'lote-v1',temas:[],questoes:[{id:'',topic:'',stem:'',options:['','','','',''],answer:'',explanation:''}],instrucoes:['Preencha os campos. Para criar um assunto, acrescente a temas: {id,subject,title,block}. Use G1–G4, E1–E8 ou EXTRA para o bloco.','Use AAAA-A-Q001 para a questão oficial do caderno cadastrado ou AUT-assunto-01 para uma autoral. Escolha uma das letras ABCDE. Não importe anuladas.','Informe o texto de apoio, as cinco alternativas sem as letras e um comentário próprio. Não use HTML.'],assuntosDisponiveis:topics,cadernosDisponiveis:base.cadernos.filter(c=>c.key).map(c=>({id:c.id,name:c.name}))});break;
     case 'file':upload.click();break;
     case 'key':{
@@ -154,13 +155,13 @@ function button(b){
 }
 function failure(err){modal('Não foi possível concluir',`<p>${esc(err.message)}</p>${btn('close','Entendi')}`)}
 async function init(){
-  const res=await fetch('./dados.json');if(!res.ok)throw new Error(`Base indisponível (${res.status})`);
+  const res=await fetch('./dados.json?v=2');if(!res.ok)throw new Error(`Base indisponível (${res.status})`);
   base=await res.json();
-  const raw=localStorage.getItem(chave);
+  const raw=localStorage.getItem(chave)??localStorage.getItem(chaveAnterior);
   if(raw){
     try {state=restaurar(JSON.parse(raw),base)}
     catch(err){main.innerHTML=`<h1>Seu progresso foi preservado</h1><p>${esc(err.message)}</p><p>Baixe uma cópia antes de recomeçar neste navegador.</p><button id="recover" class="primary">Salvar cópia e reiniciar</button>`;
-      $('#recover').onclick=()=>{download('cadencia-recuperar.json',JSON.parse(raw));if(confirm('Excluir os dados incompatíveis deste navegador?')){localStorage.removeItem(chave);location.reload()}};return;}
+      $('#recover').onclick=()=>{download('cadencia-recuperar.json',raw);if(confirm('Recomeçar o plano neste navegador?')){save(novo());location.reload()}};return;}
   }else state=novo();
   indexed();render();
   window.addEventListener('hashchange',render);

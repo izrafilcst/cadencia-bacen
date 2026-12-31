@@ -31,8 +31,8 @@ const ring=(percent,value,caption)=>`<div class="ring"><svg width="152" height="
 function row(t,s,qs,cycle=false){
   const w=t.block==='ESCRITA', draft=s.drafts.find(a=>a.topic===t.id),num=numbers(qs,t.id);
   const status=t.done?'Concluído':w?'30 linhas':draft?`${draft.items.filter(i=>i.choice).length}/10 feitas`:cycle?'10 questões':num.desc||'Sem questões';
-  const detail=cycle?t.subject:t.block==='EXTRA'?'Fora do ciclo BACEN':`${num.total} no banco · ${t.block}`;
-  return `<button class="topic ${t.done?'done':''}" data-do="${w?'writing':'start'}" data-id="${esc(t.id||'')}" ${!w&&num.total<10?'disabled':''}>
+  const detail=cycle?t.subject:t.block==='EXTRA'?'Fundamento · fora do ciclo':`${t.block} · ${t.ref||`${num.total} no banco`}`;
+  return `<button class="topic ${t.done?'done':''}" data-do="${w?'writing':'start'}" data-id="${esc(t.id||'')}" data-scope="${esc(t.scope||'')}" ${!w&&num.total<10?'disabled':''}>
     ${w?`<span class="badge">${icon('pen')}</span>`:badge(t.block)}<span class="grow"><small>${esc(detail)}</small><b>${esc(t.title)}</b></span>
     <span class="status">${num.total<10&&!w?`${num.total}/10 disponíveis`:status}</span><span class="go">${icon(t.done?'check':draft?'play':'chevron',17)}</span></button>`;
 }
@@ -73,9 +73,13 @@ export function practice(s,qs,topics){
     if(!groups.has(t.subject))groups.set(t.subject,[]);
     groups.get(t.subject).push(t);
   }
-  return heading('Questões','Escolha um assunto. Cada bateria tem dez questões, com prioridade para provas reais.',btn('file',icon('upload')+' Novo lote'))+
-    `<div class="filters"><label class="search">${icon('search')}<input id="filter" type="search" aria-label="Pesquisar assunto" placeholder="Pesquisar matéria ou assunto"></label><select aria-label="Filtrar por matéria" id="discipline"><option value="">Todas as matérias</option>${[...groups.keys()].map(k=>`<option>${esc(k)}</option>`).join('')}</select></div>
-     <div class="subject-columns">${[...groups].map(([name,ts])=>`<section class="panel group" data-group="${esc(name)}"><h2>${esc(name)}</h2>${ts.map(t=>row(t,s,qs)).join('')}</section>`).join('')}</div><p id="noMatch" class="muted" hidden>Nenhum assunto encontrado. Tente outro filtro.</p>`;
+  const vistos=new Set(s.attempts.map(a=>a.topic)), oficiais=topics.filter(t=>t.ref);
+  const feitos=ts=>ts.filter(t=>vistos.has(t.id)).length;
+  return heading('Questões',`${feitos(oficiais)} de ${oficiais.length} assuntos do edital praticados · 10 questões por bateria`,btn('file',icon('upload')+' Novo lote'))+
+    `<div class="filters"><label class="search">${icon('search')}<input id="filter" type="search" aria-label="Pesquisar assunto" placeholder="Busque um assunto, sigla ou item do edital"></label><select aria-label="Filtrar por matéria" id="discipline"><option value="">Todas as matérias</option>${[...groups.keys()].map(k=>`<option>${esc(k)}</option>`).join('')}</select></div>
+    <div class="syllabus">${[...groups].map(([name,ts])=>`<details class="panel group" data-group="${esc(name)}">
+      <summary>${badge(ts[0].block)}<b class="grow">${esc(name)}</b><small>${feitos(ts)}/${ts.length} praticados</small>${icon('chevron',17)}</summary>
+      ${ts.map(t=>row({...t,done:vistos.has(t.id)},s,qs)).join('')}</details>`).join('')}</div><p id="noMatch" class="muted" hidden>Nenhum assunto encontrado. Tente outro filtro.</p>`;
 }
 export function archive(books,qs){
   const total=books.reduce((v,b)=>v+b.total,0);
@@ -88,10 +92,13 @@ export function filter(main){
   let any=false;
   for(const r of main.querySelectorAll('.topic,.record')){
     const group=r.closest('.group')?.dataset.group||'';
-    r.hidden=!normal(`${group} ${r.textContent}`).includes(text)||Boolean(subject&&group!==subject);
+    r.hidden=!normal(`${group} ${r.textContent} ${r.dataset.scope||''} ${r.dataset.id||''}`).includes(text)||Boolean(subject&&group!==subject);
     if(!r.hidden)any=true;
   }
-  main.querySelectorAll('.group').forEach(g=>g.hidden=!g.querySelector('.topic:not([hidden])'));
+  for(const g of main.querySelectorAll('.group')){
+    g.hidden=!g.querySelector('.topic:not([hidden])');
+    g.open=!g.hidden&&Boolean(text||subject);
+  }
   main.querySelector('#noMatch').hidden=any;
 }
 export function stats(s,qs,topics){

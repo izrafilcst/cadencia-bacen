@@ -44,7 +44,7 @@ export function badge(block) {
 }
 export const empty=(glyph,title,info,action='')=>`<div class="empty panel">${icon(glyph,33)}<h2>${title}</h2><p>${info}</p>${action}</div>`;
 export function download(name,obj) {
-  const url=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}));
+  const url=URL.createObjectURL(new Blob([typeof obj==='string'?obj:JSON.stringify(obj,null,2)],{type:'application/json'}));
   const a=document.createElement('a'); a.href=url; a.download=name; a.click();
   setTimeout(()=>URL.revokeObjectURL(url),30000);
 }

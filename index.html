@@ -7,8 +7,26 @@
   <title>Cadência · BACEN 2027</title>
   <link rel="icon" href="./assets/cadencia.svg" type="image/svg+xml">
   <link rel="preload" as="font" href="./assets/manrope.ttf" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="./estilo.css">
-  <script type="module" src="./app.js"></script>
+  <link rel="stylesheet" href="./estilo.css?v=2">
+  <style>
+    .syllabus .group{padding:0 20px;margin:0 0 12px;break-inside:avoid}
+    .syllabus summary{list-style:none;display:flex;align-items:center;gap:14px;min-height:76px}
+    .syllabus summary::-webkit-details-marker{display:none}
+    .syllabus summary:hover,.syllabus [open] summary{color:var(--teal)}
+    .syllabus [open] summary>svg{transform:rotate(90deg)}
+    .syllabus .topic{padding-left:56px}
+    .syllabus .topic .badge{display:none}
+    .syllabus .topic small{display:block}
+    .syllabus .status{max-width:none;text-align:right}
+    @media(max-width:640px){
+      .syllabus .group{padding:0 12px}
+      .syllabus summary{gap:8px;padding:12px 0}
+      .syllabus summary small{max-width:69px;font-size:11px}
+      .syllabus .topic{padding-left:0}
+      .syllabus .status{max-width:66px}
+    }
+  </style>
+  <script type="module" src="./app.js?v=2"></script>
 </head>
 <body>
   <a class="skip" href="#principal">Ir ao conteúdo</a>
