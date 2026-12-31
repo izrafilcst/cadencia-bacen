@@ -1,5 +1,5 @@
-import {esc,icon,btn,shortDate,empty} from './ui.js';
-import {heading,source} from './painel.js';
+import {esc,icon,btn,shortDate,empty} from './ui.js?v=4';
+import {heading,source} from './painel.js?v=4';
 import {resumo} from './motor.js';
 
 export const letras='ABCDE';
@@ -7,17 +7,13 @@ export function relogio(n){return `${String(Math.floor(n/60)).padStart(2,'0')}:$
 export function treino(t,s,byId,books){
   const item=s.items[s.index],q=byId.get(item.id),filled=s.items.filter(i=>i.choice).length;
   const last=s.index===9;
-  return `<div class="question-head"><div><small>${esc(t.subject)}</small><h1>${esc(t.title)}</h1></div>${btn('pause',icon('pause',16)+' Salvar e sair')}</div>
-  <div class="testgrid"><article class="panel paper"><div class="line"><b>Questão ${s.index+1} <span class="light">/ 10</span></b>${source(q,books)}</div>
+  return `<div class="focus"><div class="question-head"><div><small>${esc(t.subject)}</small><h1>${esc(t.title)}</h1></div>${btn('pause','Salvar e sair','','plain')}</div>
+  <div class="map"><div class="qmap" role="group" aria-label="Questões da bateria">${s.items.map((it,j)=>btn('jump',j+1,j,`${it.choice?'selected':''} ${it.flag?'unsure':''}`,`aria-label="Questão ${j+1}${it.choice?', respondida':''}${it.flag?', com dúvida':''}" ${j===s.index?'aria-current="step"':''}`)).join('')}</div><time id="timer">${relogio(s.seconds)}</time>${filled===10?btn('finish','Concluir bateria','','primary'):''}</div>
+  <article><div class="line"><h2>Questão ${s.index+1} de 10</h2>${source(q,books)}</div>
   <div class="text">${esc(q.stem)}</div>
-  <div class="answers" role="group" aria-label="Escolha uma alternativa">${q.options.map((o,j)=>btn('choice',`<span class="letter">${letras[j]}</span><span>${esc(o)}</span>`,letras[j],'answer',`aria-pressed="${item.choice===letras[j]}"`)).join('')}</div>
-  <div class="line flags">${btn('flag',icon('flag',17)+(item.flag?'Dúvida marcada':'Tenho dúvida'),'','plain',`aria-pressed="${item.flag}"`)}<small>Atalhos: A – E</small></div>
-  <div class="line tnav">${btn('previous',icon('back',16)+' Anterior','','secondary',s.index===0?'disabled':'')}${btn(last&&filled===10?'finish':'next',(last?(filled===10?'Ver resultado':'Ir à pendente'):'Próxima')+icon('arrow',18),'','primary')}</div></article>
-  <aside class="panel map"><div class="line"><h2>Respostas</h2><span class="clock">${icon('clock',16)} <time id="timer">${relogio(s.seconds)}</time></span></div>
-  <div class="qmap">${s.items.map((it,j)=>btn('jump',j+1,j,`${it.choice?'selected':''} ${it.flag?'unsure':''}`,`aria-label="Questão ${j+1}${it.choice?', respondida':''}${it.flag?', com dúvida':''}" ${j===s.index?'aria-current="step"':''}`)).join('')}</div>
-  <p class="muted">${filled} de 10 respondidas · ${s.items.filter(i=>i.flag).length} com dúvida</p>
-  ${btn('finish','Concluir bateria','','secondary full',filled===10?'':'disabled')}
-  <p class="help">O gabarito comentado aparece depois das dez respostas. Marque as dúvidas mesmo quando acertar por eliminação.</p></aside></div>`;
+  <div class="answers" role="group" aria-label="Alternativas">${q.options.map((o,j)=>`<div class="option">${btn('choice',`<span class="letter">${letras[j]}</span><span class="grow">${esc(o)}</span><span class="sr">(cortada)</span>`,letras[j],'answer',`aria-pressed="${item.choice===letras[j]}"`)}${btn('cut',icon('cut'),letras[j],'cut',`aria-label="Cortar alternativa ${letras[j]}" title="Cortar alternativa" aria-pressed="${item.cut.includes(letras[j])}"`)}</div>`).join('')}</div>
+  <div class="line flags">${btn('flag',icon('flag',17)+(item.flag?'Dúvida marcada':'Tenho dúvida'),'','plain',`aria-pressed="${item.flag}"`)}<small>A a E escolhe · Shift + letra corta</small></div>
+  <div class="line tnav">${btn('previous',icon('back',16)+' Anterior','','secondary',s.index===0?'disabled':'')}${btn(last&&filled===10?'finish':'next',(last?(filled===10?'Ver resultado':'Ir à pendente'):'Próxima')+icon('arrow',18),'','primary')}</div></article></div>`;
 }
 export function comentario(q,item,books){
   const ok=q.answer===item.choice;

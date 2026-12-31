@@ -1,9 +1,9 @@
 import {validarLote,validarAula,diagnostico} from './curadoria.js?v=3';
 import {selecionar,revisar} from './motor.js';
-import {chave,chaveAnterior,novo,restaurar,ciclo} from './estado.js?v=3';
-import {esc,btn,icon,day,download,link} from './ui.js?v=2';
-import {nav,sidebar,topbar,home,cycleRows,practice,archive,stats,filter} from './painel.js?v=2';
-import {treino,resultado,aulas,lessonView,erros,escrita,arquivos,relogio} from './treino.js?v=3';
+import {chave,chaveAnterior,novo,restaurar,ciclo} from './estado.js?v=4';
+import {esc,btn,icon,day,download,link} from './ui.js?v=4';
+import {nav,sidebar,topbar,acessibilidade,home,cycleRows,practice,archive,stats,filter} from './painel.js?v=4';
+import {treino,resultado,aulas,lessonView,erros,escrita,arquivos,relogio} from './treino.js?v=4';
 
 const $=s=>document.querySelector(s);
 const main=$('main'),dialog=$('dialog'),upload=$('#upload');
@@ -30,6 +30,7 @@ function modal(title,body,callback){
 function confirmAction(title,text,callback,label='Confirmar'){
   modal(title,`<p>${esc(text)}</p><div class="actions">${btn('accept',label,'','primary')}${btn('close','Cancelar')}</div>`,callback);
 }
+function aparencia(){Object.assign(document.body.dataset,{night:state.night,...state.acess})}
 function plan(){
   const totals=new Map();
   for(const q of qs)totals.set(q.topic,(totals.get(q.topic)||0)+1);
@@ -62,7 +63,7 @@ function render(){
     content=resultado(byTopic.get(attempt.topic),attempt,qs,byId,books,aula);
   }else content=views[page]();
   document.title=active?`${byTopic.get(active.topic).title} · Cadência`:`${nav[page][1]} · Cadência`;
-  document.body.dataset.night=state.night;
+  aparencia();document.body.dataset.treino=Boolean(active);
   $('#sidebar').innerHTML=sidebar(page,pending.length);$('#header').innerHTML=topbar(page,state.night);
   main.innerHTML=content;
   main.focus({preventScroll:true});window.scrollTo(0,0);
@@ -72,12 +73,22 @@ function start(topic){
   if(draft)return navigate('treino/'+draft.id);
   const ids=selecionar(qs,topic,state.attempts);
   if(!ids.length)return notify('Este assunto ainda não tem dez questões.');
-  const a={id:crypto.randomUUID(),index:0,topic,started:iso(),seconds:0,doubt:'',items:ids.map(id=>({id,choice:'',flag:false}))};
+  const a={id:crypto.randomUUID(),index:0,topic,started:iso(),seconds:0,doubt:'',items:ids.map(id=>({id,choice:'',flag:false,cut:''}))};
   save({...state,drafts:[...state.drafts,a]});navigate('treino/'+a.id);
 }
 function choose(letter){
-  const it=active.items[active.index];it.choice=it.choice===letter?'':letter;save();
+  const it=active.items[active.index];it.choice=it.choice===letter?'':letter;it.cut=it.cut.replace(letter,'');marcar(it);
+}
+function cut(letter){
+  const it=active.items[active.index];
+  it.cut=it.cut.includes(letter)?it.cut.replace(letter,''):it.cut+letter;
+  if(it.cut.includes(it.choice))it.choice='';
+  marcar(it);
+}
+function marcar(it){
+  save();
   for(const el of document.querySelectorAll('.answer'))el.setAttribute('aria-pressed',el.dataset.id===it.choice);
+  for(const el of document.querySelectorAll('.cut'))el.setAttribute('aria-pressed',it.cut.includes(el.dataset.id));
   updateNav();
 }
 function updateNav(){
@@ -121,7 +132,8 @@ function button(b){
   if(action==='accept'){dialog.close();return accept()}
   if(dialog.open && !['goalset'].includes(action))dialog.close();
   switch(action){
-    case 'night':save({...state,night:!state.night});document.body.dataset.night=state.night;$('#header').innerHTML=topbar(null,state.night);break;
+    case 'night':save({...state,night:!state.night});aparencia();$('#header').innerHTML=topbar(null,state.night);$('[data-do=night]').focus();break;
+    case 'access':modal('Acessibilidade',acessibilidade(state.acess));break;
     case 'goal':modal('Meta diária',`<p>Quantas questões você quer resolver por dia?</p><div class="actions">${[10,20,30,40,50,60,90].map(n=>btn('goalset',n,n,n===state.goal?'primary':'secondary')).join('')}</div>`);break;
     case 'goalset':save({...state,goal:Number(id)});render();break;
     case 'cycle':modal('Ciclo '+plan().round,`<p>Seis baterias específicas, três gerais e uma discursiva. Vale qualquer assunto da disciplina indicada. A fila avança quando você termina as dez etapas.</p>${cycleRows(plan(),state,qs)}`);break;
@@ -134,6 +146,7 @@ function button(b){
     }
     case 'pause':save();navigate('inicio');break;
     case 'choice':choose(id);break;
+    case 'cut':cut(id);break;
     case 'previous':go(Math.max(0,active.index-1));break;
     case 'next':go(active.index===9?active.items.findIndex(i=>!i.choice):active.index+1);break;
     case 'jump':go(Number(id));break;
@@ -171,12 +184,15 @@ async function init(){
   document.addEventListener('click',e=>{
     const b=e.target.closest('button[data-do]');
     if(b){try{button(b)}catch(err){failure(err)}}
+    // O roteador trataria #principal como tela desconhecida e abriria o início.
+    if(e.target.closest('.skip')){e.preventDefault();main.focus()}
     if(e.target.closest('a'))menu(false);
   });
   document.addEventListener('input',e=>{
-    const {id,value}=e.target;
+    const {id,value,name,type,checked}=e.target;
     if(id==='filter'||id==='discipline')return filter(main);
-    if(id==='doubt')result.doubt=value;
+    if(Object.hasOwn(state.acess,name)){state.acess[name]=type==='checkbox'?checked:Number(value);aparencia()}
+    else if(id==='doubt')result.doubt=value;
     else if(id==='essay'){
       let draft=state.essays.find(e=>!e.done);
       if(!draft){draft={prompt:$('#prompt').textContent,date:iso(),done:false};state.essays.push(draft)}
@@ -187,7 +203,7 @@ async function init(){
   document.addEventListener('keydown',e=>{
     if(e.key==='Escape')menu(false);
     if(!active||e.altKey||e.ctrlKey||e.metaKey||dialog.open||e.repeat)return;
-    if(/^[a-e]$/i.test(e.key))try{choose(e.key.toUpperCase())}catch(err){failure(err)}
+    if(state.acess.atalhos&&/^[a-e]$/i.test(e.key))try{(e.shiftKey?cut:choose)(e.key.toUpperCase())}catch(err){failure(err)}
   });
   upload.addEventListener('change',async()=>{
     const file=upload.files[0]; if(!file)return;upload.value='';

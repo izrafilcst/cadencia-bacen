@@ -1,4 +1,4 @@
-import {esc,icon,btn,link,day,shortDate,badge,empty} from './ui.js';
+import {esc,icon,btn,link,day,shortDate,badge,empty} from './ui.js?v=4';
 import {resumo} from './motor.js';
 
 export const nav={inicio:['today','Visão geral'],questoes:['quiz','Questões'],erros:['errors','Caderno de erros'],aulas:['lessons','Minhas aulas'],dados:['graph','Desempenho'],acervo:['archive','Provas FGV'],escrita:['pen','Discursivas'],arquivos:['import','Importar e exportar']};
@@ -24,7 +24,14 @@ export function sidebar(page,pend){
     <div class="bottom"><div class="countdown"><div>${icon('building',18)} BACEN 2027</div><strong>${left>0?`${left} ${left===1?'dia':'dias'}`:left===0?'Hoje':'Prova realizada'}</strong><span>${left>0?'até a prova · ':''}11 abr 2027</span></div>${btn('about',icon('lock',15)+' Dados neste navegador','','quiet')}</div>`;
 }
 export function topbar(page,night){
-  return `${btn('menu',icon('menu',22),'','square menu','aria-label="Abrir navegação"')}<div class="brandmobile"><img src="./assets/cadencia.svg" alt="" width="27">Cadência</div><div class="exam">${icon('building')}<b>Banco Central do Brasil</b><span>/</span> Auditor · Segurança Cibernética</div><div class="toolbar">${btn('night',icon(night?'sun':'moon',20),'','square',`aria-label="Ativar modo ${night?'claro':'escuro'}"`)}<a href="#dados" class="profile" aria-label="Meu desempenho">${icon('graph',18)}</a></div>`;
+  return `${btn('menu',icon('menu',22),'','square menu','aria-label="Abrir navegação"')}<div class="brandmobile"><img src="./assets/cadencia.svg" alt="" width="27">Cadência</div><div class="exam">${icon('building')}<b>Banco Central do Brasil</b><span>/</span> Auditor · Segurança Cibernética</div><div class="toolbar">${btn('access',icon('access',21),'','square','aria-label="Acessibilidade" aria-haspopup="dialog"')}${btn('night',icon(night?'sun':'moon',20),'','square',`aria-label="Ativar modo ${night?'claro':'escuro'}"`)}<a href="#dados" class="profile" aria-label="Meu desempenho">${icon('graph',18)}</a></div>`;
+}
+export function acessibilidade(a){
+  const check=(name,label,info)=>`<label><input type="checkbox" name="${name}" ${a[name]?'checked':''}><span>${label}<small>${info}</small></span></label>`;
+  return `<div class="access"><fieldset><legend>Tamanho do texto</legend>${[[1,'Padrão'],[1.15,'Grande'],[1.3,'Muito grande']].map(([v,label])=>`<label><input type="radio" name="texto" value="${v}" ${a.texto===v?'checked':''}>${label}</label>`).join('')}</fieldset>
+  ${check('contraste','Alto contraste','Textos e bordas mais fortes, no modo claro e no escuro.')}
+  ${check('espaco','Mais espaço no texto','Aumenta a distância entre linhas, letras e palavras.')}
+  ${check('atalhos','Atalhos de teclado nas questões','A a E escolhe a alternativa. Shift com a letra corta.')}</div>`;
 }
 export const heading=(name,sub='',action='')=>`<div class="head"><div><h1>${name}</h1>${sub?`<p>${sub}</p>`:''}</div>${action}</div>`;
 const ring=(percent,value,caption)=>`<div class="ring"><svg width="152" height="152" viewBox="0 0 152 152" aria-hidden="true"><circle cx="76" cy="76" r="65"/><circle cx="76" cy="76" r="65" pathLength="100" stroke-dasharray="${Math.min(100,percent)} 100"/></svg><div><strong>${value}</strong><small>${caption}</small></div></div>`;
