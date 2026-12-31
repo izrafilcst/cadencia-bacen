@@ -1,4 +1,4 @@
-import {esc,icon,btn,link,day,shortDate,badge,empty} from './ui.js?v=4';
+import {esc,icon,btn,link,day,shortDate,badge,empty} from './ui.js?v=5';
 import {resumo} from './motor.js';
 
 export const nav={inicio:['today','Visão geral'],questoes:['quiz','Questões'],erros:['errors','Caderno de erros'],aulas:['lessons','Minhas aulas'],dados:['graph','Desempenho'],acervo:['archive','Provas FGV'],escrita:['pen','Discursivas'],arquivos:['import','Importar e exportar']};
@@ -16,12 +16,12 @@ export function source(q,books,detail=false){
   const label=`FGV · ${esc(b.name.split(' — ')[0])} · ${b.id.slice(0,4)} · Q${n}`;
   return detail?`${link(b.url+'#page='+b.pages[n-1],label)} ${link(b.guide,'Gabarito definitivo')}`:`<span class="tag">${label}</span>`;
 }
-export function sidebar(page,pend){
+export function sidebar(page,pend,recolhido){
   const now=new Date(), left=Math.round((Date.UTC(2027,3,11)-Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()))/86400000);
-  const item=k=>`<a class="navitem" href="#${k}" ${page===k?'aria-current="page"':''}>${icon(nav[k][0])}${nav[k][1]}${k==='erros'&&pend?`<small>${pend}</small>`:''}</a>`;
-  return `<a href="#inicio" class="brand"><img src="./assets/cadencia.svg" width="37" height="37" alt="">Cadência</a>
+  const item=k=>`<a class="navitem" href="#${k}" title="${nav[k][1]}" ${page===k?'aria-current="page"':''}>${icon(nav[k][0])}${nav[k][1]}${k==='erros'&&pend?`<small>${pend}</small>`:''}</a>`;
+  return `<div class="railhead"><a href="#inicio" class="brand"><img src="./assets/cadencia.svg" width="37" height="37" alt="">Cadência</a>${btn('rail',icon('chevron',18),'','rail',`aria-label="Menu lateral" title="Minimizar ou expandir o menu" aria-expanded="${!recolhido}"`)}</div>
     <nav aria-label="Navegação principal"><p>Estudo</p>${['inicio','questoes','erros','escrita','aulas','dados'].map(item).join('')}<p>Biblioteca</p>${item('acervo')}${item('arquivos')}</nav>
-    <div class="bottom"><div class="countdown"><div>${icon('building',18)} BACEN 2027</div><strong>${left>0?`${left} ${left===1?'dia':'dias'}`:left===0?'Hoje':'Prova realizada'}</strong><span>${left>0?'até a prova · ':''}11 abr 2027</span></div>${btn('about',icon('lock',15)+' Dados neste navegador','','quiet')}</div>`;
+    <div class="bottom"><div class="countdown"><div>${icon('building',18)} BACEN 2027</div><strong>${left>0?`${left} ${left===1?'dia':'dias'}`:left===0?'Hoje':'Prova realizada'}</strong><span>${left>0?'até a prova · ':''}11 abr 2027</span></div>${btn('about',icon('lock',15)+' Dados neste navegador','','quiet','title="Dados neste navegador"')}</div>`;
 }
 export function topbar(page,night){
   return `${btn('menu',icon('menu',22),'','square menu','aria-label="Abrir navegação"')}<div class="brandmobile"><img src="./assets/cadencia.svg" alt="" width="27">Cadência</div><div class="exam">${icon('building')}<b>Banco Central do Brasil</b><span>/</span> Auditor · Segurança Cibernética</div><div class="toolbar">${btn('access',icon('access',21),'','square','aria-label="Acessibilidade" aria-haspopup="dialog"')}${btn('night',icon(night?'sun':'moon',20),'','square',`aria-label="Ativar modo ${night?'claro':'escuro'}"`)}<a href="#dados" class="profile" aria-label="Meu desempenho">${icon('graph',18)}</a></div>`;

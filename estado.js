@@ -2,7 +2,7 @@ import { validarAula, validarLote } from './curadoria.js?v=3';
 
 export const chave = 'cadencia.bacen.2027.v2';
 export const chaveAnterior = 'cadencia.bacen.2027.v1';
-export const novo = () => ({tipo:'cadencia-v2', goal:30, night:false, acess:{texto:1,contraste:false,espaco:false,atalhos:true}, extras:{temas:[],questoes:[]}, attempts:[], drafts:[], lessons:[], essays:[], anterior:null});
+export const novo = () => ({tipo:'cadencia-v2', goal:30, night:false, acess:{texto:1,contraste:false,espaco:false,atalhos:true,recolhido:false}, extras:{temas:[],questoes:[]}, attempts:[], drafts:[], lessons:[], essays:[], anterior:null});
 
 // Não atribuir nota de uma bateria antiga mista a um único subitem do edital.
 // A cópia original inclui até rascunhos e lotes que não cabem na nova taxonomia.
@@ -35,7 +35,7 @@ function migrar(raw,base){
 function preferencias(raw){
   const acess=novo().acess;
   if([1,1.15,1.3].includes(raw?.texto))acess.texto=raw.texto;
-  for(const k of ['contraste','espaco','atalhos'])if(typeof raw?.[k]==='boolean')acess[k]=raw[k];
+  for(const k of ['contraste','espaco','atalhos','recolhido'])if(typeof raw?.[k]==='boolean')acess[k]=raw[k];
   return acess;
 }
 export function restaurar(raw, base) {

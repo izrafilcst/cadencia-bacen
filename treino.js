@@ -1,5 +1,5 @@
-import {esc,icon,btn,shortDate,empty} from './ui.js?v=4';
-import {heading,source} from './painel.js?v=4';
+import {esc,icon,btn,shortDate,empty} from './ui.js?v=5';
+import {heading,source} from './painel.js?v=5';
 import {resumo} from './motor.js';
 
 export const letras='ABCDE';
