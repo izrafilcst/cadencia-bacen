@@ -17,7 +17,7 @@ assert.equal(restaurar(antigo,base).drafts[0].items[0].cut,'');
 assert.equal(corte('BD'),'BD');
 for(const ruim of ['Z',7,null,['A','B'],'ABCDEA'])assert.equal(corte(ruim),'');
 
-const prefs={texto:1.3,contraste:true,espaco:true,atalhos:false};
+const prefs={texto:1.3,contraste:true,espaco:true,atalhos:false,recolhido:true};
 assert.deepEqual(restaurar({...novo(),acess:prefs},base).acess,prefs);
 assert.deepEqual(restaurar({...novo(),acess:{texto:9,contraste:'sim',espaco:null}},base).acess,acess);
 console.log('Estado: ok');

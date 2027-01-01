@@ -1,9 +1,9 @@
 import {validarLote,validarAula,diagnostico} from './curadoria.js?v=3';
 import {selecionar,revisar} from './motor.js';
-import {chave,chaveAnterior,novo,restaurar,ciclo} from './estado.js?v=4';
-import {esc,btn,icon,day,download,link} from './ui.js?v=4';
-import {nav,sidebar,topbar,acessibilidade,home,cycleRows,practice,archive,stats,filter} from './painel.js?v=4';
-import {treino,resultado,aulas,lessonView,erros,escrita,arquivos,relogio} from './treino.js?v=4';
+import {chave,chaveAnterior,novo,restaurar,ciclo} from './estado.js?v=5';
+import {esc,btn,icon,day,download,link} from './ui.js?v=5';
+import {nav,sidebar,topbar,acessibilidade,home,cycleRows,practice,archive,stats,filter} from './painel.js?v=5';
+import {treino,resultado,aulas,lessonView,erros,escrita,arquivos,relogio} from './treino.js?v=5';
 
 const $=s=>document.querySelector(s);
 const main=$('main'),dialog=$('dialog'),upload=$('#upload');
@@ -64,7 +64,7 @@ function render(){
   }else content=views[page]();
   document.title=active?`${byTopic.get(active.topic).title} · Cadência`:`${nav[page][1]} · Cadência`;
   aparencia();document.body.dataset.treino=Boolean(active);
-  $('#sidebar').innerHTML=sidebar(page,pending.length);$('#header').innerHTML=topbar(page,state.night);
+  $('#sidebar').innerHTML=sidebar(page,pending.length,state.acess.recolhido);$('#header').innerHTML=topbar(page,state.night);
   main.innerHTML=content;
   main.focus({preventScroll:true});window.scrollTo(0,0);
 }
@@ -133,6 +133,10 @@ function button(b){
   if(dialog.open && !['goalset'].includes(action))dialog.close();
   switch(action){
     case 'night':save({...state,night:!state.night});aparencia();$('#header').innerHTML=topbar(null,state.night);$('[data-do=night]').focus();break;
+    case 'rail':{
+      const recolhido=!state.acess.recolhido;
+      save({...state,acess:{...state.acess,recolhido}});aparencia();b.setAttribute('aria-expanded',!recolhido);break;
+    }
     case 'access':modal('Acessibilidade',acessibilidade(state.acess));break;
     case 'goal':modal('Meta diária',`<p>Quantas questões você quer resolver por dia?</p><div class="actions">${[10,20,30,40,50,60,90].map(n=>btn('goalset',n,n,n===state.goal?'primary':'secondary')).join('')}</div>`);break;
     case 'goalset':save({...state,goal:Number(id)});render();break;
